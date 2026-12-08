@@ -270,3 +270,13 @@ for (const name of ["apple-mobile-web-app-capable", "mobile-web-app-capable"]) {
 const m = document.createElement("meta"); m.name = name; m.content = "yes"; document.head.appendChild(m);
 }
 </script>
+<script>
+const baseFinish = finish;
+finish = blob => {
+baseFinish(new Blob([blob], {type: blob.type.split(";")[0]}));
+const canShare = !$("share").hidden;
+$("save").hidden = canShare;
+$("share").className = "primary";
+$("share").textContent = "사진 앱에 저장 (다음 창에서 '비디오 저장')";
+};
+</script>
