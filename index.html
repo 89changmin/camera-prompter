@@ -343,3 +343,21 @@ box.onclick = enable;
 $("start").addEventListener("click", () => { if (!$("play").hidden) enable(); });
 }
 </script>
+<script>
+{
+const check = async () => {
+if (!$("play").hidden || !$("done").hidden) return;
+try {
+const r = await fetch(location.pathname, {cache: "reload"});
+const server = Date.parse(r.headers.get("last-modified"));
+const mine = Date.parse(document.lastModified);
+if (r.ok && server - mine > 5000 && sessionStorage.getItem("tp-updated") !== String(server)) {
+sessionStorage.setItem("tp-updated", String(server));
+if ($("play").hidden) location.reload();
+}
+} catch (e) {}
+};
+check();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+}
+</script>
