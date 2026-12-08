@@ -255,3 +255,13 @@ countdown = () => { baseCount(); screenMode(); };
 lockButtons = on => { baseLock(on); screenMode(); };
 $("start").addEventListener("click", () => { $("toggle").textContent = "재생"; screenMode(); });
 </script>
+<style>
+#cam{object-fit:cover}
+#bar{padding-left:calc(8px + env(safe-area-inset-left));padding-right:calc(8px + env(safe-area-inset-right))}
+</style>
+<script>
+document.querySelector("meta[name=viewport]").content = "width=device-width, initial-scale=1, viewport-fit=cover";
+for (const name of ["apple-mobile-web-app-capable", "mobile-web-app-capable"]) {
+const m = document.createElement("meta"); m.name = name; m.content = "yes"; document.head.appendChild(m);
+}
+</script>
