@@ -299,3 +299,47 @@ if (v.videoWidth) $("camMsg").textContent = "촬영 화질 " + v.videoWidth + "�
 };
 }
 </script>
+<style>
+#level{position:absolute;z-index:3;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);min-height:0;width:200px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;background:#000a;border:2px solid #ffd54a;color:#ffd54a;font-size:13px}
+#level i{display:block;width:120px;height:3px;background:currentColor}
+#level.ok{border-color:#34d058;color:#34d058}
+.taping #level{display:none}
+</style>
+<script>
+{
+const box = document.createElement("button");
+const bar = document.createElement("i");
+const label = document.createElement("span");
+box.id = "level";
+label.textContent = "수평계 켜기";
+box.append(bar, label);
+$("play").appendChild(box);
+let g = null, listening = false;
+const onMotion = e => {
+const a = e.accelerationIncludingGravity;
+if (!a || a.x === null) return;
+g = g ? {x: g.x * 0.8 + a.x * 0.2, y: g.y * 0.8 + a.y * 0.2, z: g.z * 0.8 + a.z * 0.2} : {x: a.x, y: a.y, z: a.z};
+const lean = Math.round(Math.atan2(Math.abs(g.z), Math.hypot(g.x, g.y)) * 180 / Math.PI);
+let roll = Math.atan2(g.x, g.y) * 180 / Math.PI;
+roll = ((roll + 405) % 90) - 45;
+const flat = lean > 70;
+const ok = !flat && Math.abs(roll) <= 1.5 && lean <= 3;
+box.classList.toggle("ok", ok);
+bar.style.transform = "rotate(" + (flat ? 0 : roll) + "deg)";
+label.textContent = flat ? "폰을 세워 주세요" : (ok ? "수평 맞음 · " : "") + "좌우 " + Math.round(Math.abs(roll)) + "° · 앞뒤 " + lean + "°";
+};
+const enable = async () => {
+if (listening) return;
+try {
+const D = window.DeviceMotionEvent;
+if (!D) { label.textContent = "수평계를 쓸 수 없어요"; return; }
+if (D.requestPermission && await D.requestPermission() !== "granted") { label.textContent = "동작 센서 허용 필요"; return; }
+window.addEventListener("devicemotion", onMotion);
+listening = true;
+label.textContent = "센서 확인 중";
+} catch (e) { label.textContent = "수평계 켜기"; }
+};
+box.onclick = enable;
+$("start").addEventListener("click", () => { if (!$("play").hidden) enable(); });
+}
+</script>
