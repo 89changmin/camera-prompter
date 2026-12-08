@@ -221,3 +221,37 @@ addEventListener("beforeunload",e=>{ if(videoFile || (recorder && recorder.state
 </script>
 </body>
 </html>
+<style>
+#play{display:block}
+#stage{position:absolute;inset:0}
+#cam{object-fit:contain}
+#mark{display:none}
+#bar{position:absolute;left:0;right:0;bottom:0;border:0;background:#0007;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+#bar button{min-height:40px;background:#17171bcc}
+#bar button.primary{background:var(--accent)}
+#bar #rec{background:#d93025}
+#info,#camMsg{text-align:center;font-size:13px}
+#camMsg:empty{display:none}
+.running #bar{display:none}
+.running.taping #bar{display:flex;background:none;align-items:center}
+.running.taping #bar>*{display:none}
+.running.taping #bar>#rec{display:block;padding:6px 18px;opacity:.75}
+@media (orientation:landscape){
+#bar{display:grid;grid-template-columns:1fr 1fr}
+#info{display:none}
+#rec,#camMsg{grid-column:1/-1}
+.running.taping #bar{display:flex;justify-content:flex-end}
+}
+</style>
+<script>
+function screenMode(){
+const taping = !!recorder && recorder.state !== "inactive";
+$("play").classList.toggle("running", playing || !!countTimer);
+$("play").classList.toggle("taping", taping);
+}
+const basePlay = setPlaying, baseCount = countdown, baseLock = lockButtons;
+setPlaying = on => { basePlay(on); screenMode(); };
+countdown = () => { baseCount(); screenMode(); };
+lockButtons = on => { baseLock(on); screenMode(); };
+$("start").addEventListener("click", () => { $("toggle").textContent = "재생"; screenMode(); });
+</script>
