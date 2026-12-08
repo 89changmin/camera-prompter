@@ -280,3 +280,22 @@ $("share").className = "primary";
 $("share").textContent = "사진 앱에 저장 (다음 창에서 '비디오 저장')";
 };
 </script>
+<script>
+{
+const md = navigator.mediaDevices;
+if (md && md.getUserMedia) {
+const ask = md.getUserMedia.bind(md);
+md.getUserMedia = c => ask({...c, video: {...c.video, width: {ideal: 3840}, height: {ideal: 2160}, frameRate: {ideal: 30}}});
+}
+const Base = window.MediaRecorder;
+if (Base) {
+window.MediaRecorder = class extends Base {
+constructor(s, o) { super(s, {...o, videoBitsPerSecond: 20000000, audioBitsPerSecond: 256000}); }
+};
+}
+$("cam").onresize = () => {
+const v = $("cam");
+if (v.videoWidth) $("camMsg").textContent = "촬영 화질 " + v.videoWidth + "×" + v.videoHeight;
+};
+}
+</script>
