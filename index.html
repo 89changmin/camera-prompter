@@ -361,3 +361,88 @@ check();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
 }
 </script>
+<style>
+#mic,#sound{font-size:13px}
+#mic i{display:block;height:5px;width:0;margin-top:4px;border-radius:3px;background:#34d058}
+</style>
+<script>
+{
+const md = navigator.mediaDevices;
+let deviceId = "", mode = load("tp-sound", "raw"), audio = null, source = null, analyser = null, heard = null;
+const mic = document.createElement("button");
+const name = document.createElement("span");
+const meter = document.createElement("i");
+mic.id = "mic";
+mic.append(name, meter);
+const sound = document.createElement("button");
+sound.id = "sound";
+$("bar").insertBefore(mic, $("rec"));
+$("bar").insertBefore(sound, $("rec"));
+name.textContent = "마이크 확인 중";
+const label = () => { sound.textContent = "소리 방식: " + (mode === "raw" ? "원음" : "보정") + " (눌러서 바꾸기)"; };
+label();
+if (md && md.getUserMedia) {
+const ask = md.getUserMedia.bind(md);
+md.getUserMedia = c => {
+const on = mode !== "raw";
+const a = {echoCancellation: on, noiseSuppression: on, autoGainControl: on};
+if (deviceId) a.deviceId = {exact: deviceId};
+return ask({...c, audio: a});
+};
+}
+const reopen = async () => {
+if (recorder && recorder.state !== "inactive") return;
+setPlaying(false);
+closeCamera();
+await openCamera();
+if (!stream && deviceId) { deviceId = ""; await openCamera(); }
+};
+mic.onclick = async () => {
+if (audio) audio.resume();
+try {
+const list = (await md.enumerateDevices()).filter(d => d.kind === "audioinput");
+if (list.length < 2) { name.textContent = "고를 수 있는 마이크가 하나예요"; heard = null; return; }
+const track = stream && stream.getAudioTracks()[0];
+const now = deviceId || (track && track.getSettings().deviceId);
+deviceId = list[(list.findIndex(d => d.deviceId === now) + 1) % list.length].deviceId;
+await reopen();
+} catch (e) { name.textContent = "마이크 목록을 읽지 못했어요"; }
+};
+sound.onclick = async () => {
+mode = mode === "raw" ? "voice" : "raw";
+save("tp-sound", mode);
+label();
+if (audio) audio.resume();
+await reopen();
+};
+$("start").addEventListener("click", () => {
+const A = window.AudioContext || window.webkitAudioContext;
+if (!audio && A) audio = new A();
+if (audio) audio.resume();
+});
+setInterval(() => {
+if ($("play").hidden) return;
+const taping = !!recorder && recorder.state !== "inactive";
+mic.disabled = sound.disabled = taping;
+const track = stream && stream.getAudioTracks()[0];
+if (!track) { name.textContent = "마이크 없음"; meter.style.width = "0"; heard = null; return; }
+if (heard !== stream) {
+heard = stream;
+name.textContent = "마이크: " + (track.label || "이름 없음") + " (눌러서 바꾸기)";
+if (source) source.disconnect();
+source = null;
+if (audio) {
+analyser = audio.createAnalyser();
+source = audio.createMediaStreamSource(stream);
+source.connect(analyser);
+}
+}
+if (!source || taping) return;
+const data = new Uint8Array(analyser.fftSize);
+analyser.getByteTimeDomainData(data);
+let peak = 0;
+for (const v of data) peak = Math.max(peak, Math.abs(v - 128));
+meter.style.width = Math.min(100, peak * 100 / 64) + "%";
+}, 100);
+}
+</script>
